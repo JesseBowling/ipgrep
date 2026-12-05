@@ -3,8 +3,8 @@ name: Renovate
 # Self-hosted Renovate. Setup and secrets: docs/RENOVATE.md
 on:
   schedule:
-    # Saturday 03:00 UTC. Keep in sync with the schedules in .github/renovate.json5.
-    - cron: '0 3 * * 6'
+    # Saturday 00:53 UTC. Keep in sync with the schedules in .github/renovate.json5.
+    - cron: '53 0 * * 6'
   workflow_dispatch:
     inputs:
       log-level:
