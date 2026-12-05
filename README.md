@@ -600,7 +600,7 @@ README.md
 Self-hosted [Renovate](https://docs.renovatebot.com/) runs every Saturday at 00:53 UTC
 (`.github/workflows/renovate.yml`). It opens PRs for `pyproject.toml` / `uv.lock`
 dependencies and GitHub Actions versions, refreshes `uv.lock` weekly, and keeps a
-Dependency Dashboard issue. Automerge is off. Setup (GitHub App or PAT), manual and dry
+Dependency Dashboard issue. Automerge is off. Setup (GitHub App), manual and dry
 runs, and schedule changes are in [docs/RENOVATE.md](docs/RENOVATE.md).
 
 ## Requirements
