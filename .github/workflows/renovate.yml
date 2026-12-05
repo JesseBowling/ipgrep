@@ -1,4 +1,4 @@
-name: Renovate
+name: renovate
 
 # Self-hosted Renovate. Setup and secrets: docs/RENOVATE.md
 on:
@@ -7,13 +7,13 @@ on:
     - cron: '53 0 * * 6'
   workflow_dispatch:
     inputs:
-      log-level:
+      logLevel:
         description: Renovate log level
         type: choice
-        options: [info, debug]
+        options: [debug, info, warn]
         default: info
-      dry-run:
-        description: Dry run mode (none = make real branches and PRs)
+      dryRun:
+        description: Dry run (none = real branches and PRs)
         type: choice
         options: [none, extract, lookup, full]
         default: none
@@ -49,6 +49,6 @@ jobs:
           # The config is committed (.github/renovate.json5), so no onboarding PR.
           RENOVATE_ONBOARDING: 'false'
           RENOVATE_REQUIRE_CONFIG: required
-          LOG_LEVEL: ${{ inputs.log-level || 'info' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
           # Empty on scheduled runs, which means a normal (real) run.
-          RENOVATE_DRY_RUN: ${{ inputs.dry-run != 'none' && inputs.dry-run || '' }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun != 'none' && inputs.dryRun || '' }}

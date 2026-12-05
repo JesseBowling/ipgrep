@@ -5,7 +5,7 @@
   // pyproject.toml + uv.lock (pep621) and workflow actions only.
   enabledManagers: ['pep621', 'github-actions'],
 
-  // Schedule note: .github/workflows/renovate.yaml decides when Renovate runs
+  // Schedule note: .github/workflows/renovate.yml decides when Renovate runs
   // (Saturday 00:53 UTC). Normal updates have no schedule here, so they are
   // created on every run. Lock file maintenance has a default schedule of
   // "before 4am on monday", which never matches a Saturday run, so it is set
