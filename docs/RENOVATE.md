@@ -4,7 +4,7 @@ Self-hosted Renovate runs in GitHub Actions (`renovatebot/github-action`). It ru
 Saturday at 00:53 UTC and on manual dispatch. It updates `pyproject.toml` dependencies
 (the `pep621` manager, with `uv.lock` updated alongside them), updates GitHub Actions
 versions (grouped into one PR), and refreshes `uv.lock` once a week (lock file
-maintenance). Config files: `.github/workflows/renovate.yaml` and
+maintenance). Config files: `.github/workflows/renovate.yml` and
 `.github/renovate.json5`.
 
 ## Why not GITHUB_TOKEN
@@ -116,12 +116,12 @@ grants broader access than a fine-grained token.
 
 ## Run it manually / dry run
 
-Go to the Actions tab > Renovate > Run workflow. Set these inputs:
+Go to the Actions tab > renovate > Run workflow. Set these inputs:
 
 | Input | Values | Meaning |
 |---|---|---|
-| `log-level` | `info`, `debug` | Logging detail |
-| `dry-run` | `none`, `extract`, `lookup`, `full` | See below |
+| `logLevel` | `debug`, `info`, `warn` | Logging detail |
+| `dryRun` | `none`, `extract`, `lookup`, `full` | See below |
 
 Dry-run modes:
 
@@ -137,12 +137,12 @@ to see each branch, PR, or issue change that Renovate skipped.
 CLI equivalent:
 
 ```sh
-gh workflow run renovate.yaml -R JesseBowling/ipgrep -f dry-run=full -f log-level=debug
+gh workflow run renovate.yml -R JesseBowling/ipgrep -f dryRun=full -f logLevel=debug
 gh run watch -R JesseBowling/ipgrep
 ```
 
-Recommended first use: run `dry-run=lookup` with `log-level: debug` first, then run a
-normal (`dry-run=none`) run once the lookup output looks right.
+Recommended first use: run `dryRun=lookup` with `logLevel=debug` first, then run a
+normal (`dryRun=none`) run once the lookup output looks right.
 
 Only one Renovate run can run at a time. The workflow uses the concurrency group
 `renovate`; a new run waits for the current run to finish.
@@ -151,7 +151,7 @@ Only one Renovate run can run at a time. The workflow uses the concurrency group
 
 Two files must agree on the schedule:
 
-- `.github/workflows/renovate.yaml` — `on.schedule[].cron`. This is UTC cron syntax, for
+- `.github/workflows/renovate.yml` — `on.schedule[].cron`. This is UTC cron syntax, for
   example `'53 0 * * 6'` means Saturday 00:53 UTC. GitHub can start a scheduled run some
   minutes late.
 - `.github/renovate.json5` — `lockFileMaintenance.schedule`. This is set to
