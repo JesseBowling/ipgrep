@@ -4,18 +4,17 @@ Self-hosted Renovate runs in GitHub Actions (`renovatebot/github-action`). It ru
 Saturday at 00:53 UTC and on manual dispatch. It updates `pyproject.toml` dependencies
 (the `pep621` manager, with `uv.lock` updated alongside them), updates GitHub Actions
 versions (grouped into one PR), and refreshes `uv.lock` once a week (lock file
-maintenance). Config files: `.github/workflows/renovate.yaml` and
-`.github/renovate.json5`.
+maintenance). Config files: `.github/workflows/renovate.yml` and `renovate.json5`.
 
 ## Why not GITHUB_TOKEN
 
 A PR made with the default `GITHUB_TOKEN` does not trigger other workflows, so CI would
 not run on Renovate's PRs. `GITHUB_TOKEN` also cannot change files under
-`.github/workflows`, so it cannot update action versions. Renovate needs its own token:
-a GitHub App token (primary) or a fine-grained personal access token (fallback). The
-workflow sets `permissions: {}` because it does not use `GITHUB_TOKEN`.
+`.github/workflows`, so it cannot update action versions. Renovate needs its own token,
+which the workflow mints from a GitHub App on each run. The workflow sets
+`permissions: {}` because it does not use `GITHUB_TOKEN`.
 
-## Setup: GitHub App (recommended)
+## Setup: GitHub App
 
 ### 1. Create the App
 
@@ -62,8 +61,7 @@ permissions apply only to organizations, not to a personal account.
 Go to the repo's Settings > Secrets and variables > Actions.
 
 - Variables tab: set `RENOVATE_APP_CLIENT_ID` to the Client ID. This is a variable, not
-  a secret: the Client ID is not sensitive, and the workflow reads it in an `if:`
-  condition, where secrets are not available.
+  a secret, because the Client ID is not sensitive.
 - Secrets tab: set `RENOVATE_APP_PRIVATE_KEY` to the full content of the `.pem` file,
   including the `BEGIN` and `END` lines.
 
@@ -79,49 +77,14 @@ Delete the local `.pem` file after you set the secret.
 **Note:** `actions/create-github-app-token@v3` deprecates the `app-id` input in favor of
 `client-id`. This is why the workflow and these steps use the Client ID, not the App ID.
 
-## Alternative: fine-grained PAT
-
-Use this only if you do not want to create a GitHub App. Commits and PRs then show your
-own user account, not an App identity.
-
-1. Go to Settings > Developer settings > Personal access tokens > Fine-grained tokens >
-   Generate new token.
-2. Set Resource owner to `JesseBowling`.
-3. Set Repository access to "Only select repositories" and select `ipgrep`.
-4. Set an expiration date. Put a reminder somewhere to rotate the token before it
-   expires.
-5. Set repository permissions:
-
-| Permission | Access |
-|---|---|
-| Contents | Read and write |
-| Pull requests | Read and write |
-| Issues | Read and write |
-| Workflows | Read and write |
-| Commit statuses | Read and write (upstream lists Read and write for this token type) |
-| Dependabot alerts | Read-only (optional) |
-| Metadata | Read-only (automatic) |
-
-6. Add the token as a repo secret:
-
-```sh
-gh secret set RENOVATE_TOKEN -R JesseBowling/ipgrep
-```
-
-Do **not** set the `RENOVATE_APP_CLIENT_ID` variable in this case. When that variable is
-empty, the workflow skips the App token step and falls back to `RENOVATE_TOKEN`.
-
-A classic PAT works too, with `repo` and `workflow` scopes. This is not recommended: it
-grants broader access than a fine-grained token.
-
 ## Run it manually / dry run
 
-Go to the Actions tab > Renovate > Run workflow. Set these inputs:
+Go to the Actions tab > renovate > Run workflow. Set these inputs:
 
 | Input | Values | Meaning |
 |---|---|---|
-| `log-level` | `info`, `debug` | Logging detail |
-| `dry-run` | `none`, `extract`, `lookup`, `full` | See below |
+| `logLevel` | `debug`, `info`, `warn` | Logging detail |
+| `dryRun` | `none`, `extract`, `lookup`, `full` | See below |
 
 Dry-run modes:
 
@@ -137,12 +100,12 @@ to see each branch, PR, or issue change that Renovate skipped.
 CLI equivalent:
 
 ```sh
-gh workflow run renovate.yaml -R JesseBowling/ipgrep -f dry-run=full -f log-level=debug
+gh workflow run renovate.yml -R JesseBowling/ipgrep -f dryRun=full -f logLevel=debug
 gh run watch -R JesseBowling/ipgrep
 ```
 
-Recommended first use: run `dry-run=lookup` with `log-level: debug` first, then run a
-normal (`dry-run=none`) run once the lookup output looks right.
+Recommended first use: run `dryRun=lookup` with `logLevel=debug` first, then run a
+normal (`dryRun=none`) run once the lookup output looks right.
 
 Only one Renovate run can run at a time. The workflow uses the concurrency group
 `renovate`; a new run waits for the current run to finish.
@@ -151,10 +114,10 @@ Only one Renovate run can run at a time. The workflow uses the concurrency group
 
 Two files must agree on the schedule:
 
-- `.github/workflows/renovate.yaml` — `on.schedule[].cron`. This is UTC cron syntax, for
+- `.github/workflows/renovate.yml` — `on.schedule[].cron`. This is UTC cron syntax, for
   example `'53 0 * * 6'` means Saturday 00:53 UTC. GitHub can start a scheduled run some
   minutes late.
-- `.github/renovate.json5` — `lockFileMaintenance.schedule`. This is set to
+- `renovate.json5` — `lockFileMaintenance.schedule`. This is set to
   `['on saturday']`, with `timezone: 'UTC'`. Renovate's own default for lock file
   maintenance is "before 4am on monday", which never matches a Saturday cron run, so it
   must be set to match the cron day.
@@ -183,15 +146,17 @@ npx --yes --package renovate -- renovate-config-validator --strict
 - Each Saturday, expect: one PR per Python dependency update (a major version update
   gets its own separate PR), one grouped "GitHub Actions" PR, and one "Lock file
   maintenance" PR that refreshes `uv.lock`.
+- Workflow actions are pinned to commit SHAs with a `# vX.Y.Z` comment
+  (`pinDigests: true`). The "GitHub Actions" PR updates the SHA and the comment together.
 - There is no hourly PR limit (`prHourlyLimit: 0`). At most 10 Renovate PRs stay open at
   once (Renovate's default `prConcurrentLimit`).
 - Renovate rebases its open PRs on its next run when they have merge conflicts with
   `main` (default `rebaseWhen: auto`).
-- PRs trigger the normal CI Tests workflow, because they come from the App token or the
-  PAT, not from `GITHUB_TOKEN`.
+- PRs trigger the normal CI Tests workflow, because they come from the App token, not
+  from `GITHUB_TOKEN`.
 - To stop an update: close the PR without merging. Renovate will not recreate a PR for
   that same version. It will open a new PR if a newer version becomes available. You
-  can also add an ignore rule in `.github/renovate.json5`.
+  can also add an ignore rule in `renovate.json5`.
 
 ## Turn on automerge (optional)
 

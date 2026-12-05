@@ -1,24 +1,24 @@
-name: Renovate
+name: renovate
 
 # Self-hosted Renovate. Setup and secrets: docs/RENOVATE.md
 on:
   schedule:
-    # Saturday 00:53 UTC. Keep in sync with the schedules in .github/renovate.json5.
+    # Saturday 00:53 UTC. Keep in sync with the schedules in renovate.json5.
     - cron: '53 0 * * 6'
   workflow_dispatch:
     inputs:
-      log-level:
+      logLevel:
         description: Renovate log level
         type: choice
-        options: [info, debug]
+        options: [debug, info, warn]
         default: info
-      dry-run:
-        description: Dry run mode (none = make real branches and PRs)
+      dryRun:
+        description: Dry run (none = real branches and PRs)
         type: choice
         options: [none, extract, lookup, full]
         default: none
 
-# Renovate authenticates with its own token, not GITHUB_TOKEN.
+# Renovate writes with the GitHub App token, never GITHUB_TOKEN.
 permissions: {}
 
 concurrency:
@@ -30,25 +30,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # Primary: GitHub App token. Skipped when the App is not configured,
-      # then the RENOVATE_TOKEN secret (fine-grained PAT) is used instead.
       - name: Create GitHub App token
         id: app-token
-        if: vars.RENOVATE_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
 
       - name: Run Renovate
-        uses: renovatebot/github-action@v48.0.1
+        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
         with:
-          token: ${{ steps.app-token.outputs.token || secrets.RENOVATE_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          # The config is committed (.github/renovate.json5), so no onboarding PR.
+          # The config is committed (renovate.json5), so no onboarding PR.
           RENOVATE_ONBOARDING: 'false'
           RENOVATE_REQUIRE_CONFIG: required
-          LOG_LEVEL: ${{ inputs.log-level || 'info' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
           # Empty on scheduled runs, which means a normal (real) run.
-          RENOVATE_DRY_RUN: ${{ inputs.dry-run != 'none' && inputs.dry-run || '' }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun != 'none' && inputs.dryRun || '' }}
