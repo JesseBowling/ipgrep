@@ -1,7 +1,7 @@
 # Dependency updates (Renovate)
 
 Self-hosted Renovate runs in GitHub Actions (`renovatebot/github-action`). It runs every
-Saturday at 03:00 UTC and on manual dispatch. It updates `pyproject.toml` dependencies
+Saturday at 00:53 UTC and on manual dispatch. It updates `pyproject.toml` dependencies
 (the `pep621` manager, with `uv.lock` updated alongside them), updates GitHub Actions
 versions (grouped into one PR), and refreshes `uv.lock` once a week (lock file
 maintenance). Config files: `.github/workflows/renovate.yaml` and
@@ -152,7 +152,7 @@ Only one Renovate run can run at a time. The workflow uses the concurrency group
 Two files must agree on the schedule:
 
 - `.github/workflows/renovate.yaml` — `on.schedule[].cron`. This is UTC cron syntax, for
-  example `'0 3 * * 6'` means Saturday 03:00 UTC. GitHub can start a scheduled run some
+  example `'53 0 * * 6'` means Saturday 00:53 UTC. GitHub can start a scheduled run some
   minutes late.
 - `.github/renovate.json5` — `lockFileMaintenance.schedule`. This is set to
   `['on saturday']`, with `timezone: 'UTC'`. Renovate's own default for lock file
